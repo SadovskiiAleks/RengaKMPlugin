@@ -1,0 +1,9 @@
+<RengaPlugin>
+	<Name>RengaKMPlugin</Name>
+	<Version>1.0</Version>
+	<RequiredAPIVersion>2.51</RequiredAPIVersion>
+	<Vendor>Ваша компания</Vendor>
+	<Copyright>Copyright Ваша компания, 2026</Copyright>
+	<PluginFilename>RengaKMPlugin.dll</PluginFilename>
+	<PluginType>Net8</PluginType>
+</RengaPlugin>

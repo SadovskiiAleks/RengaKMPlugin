@@ -1,0 +1,54 @@
+{
+  "runtimeTarget": {
+    "name": ".NETCoreApp,Version=v8.0/win-x64",
+    "signature": ""
+  },
+  "compilationOptions": {},
+  "targets": {
+    ".NETCoreApp,Version=v8.0": {},
+    ".NETCoreApp,Version=v8.0/win-x64": {
+      "RengaKMPlugin/1.0.0": {
+        "dependencies": {
+          "Renga.NET8.PluginUtility": "2.51.34301.0",
+          "Interop.Renga": "1.0.0.0"
+        },
+        "runtime": {
+          "RengaKMPlugin.dll": {}
+        }
+      },
+      "Renga.NET8.PluginUtility/2.51.34301.0": {
+        "runtime": {
+          "Renga.NET8.PluginUtility.dll": {
+            "assemblyVersion": "2.51.34301.0",
+            "fileVersion": "2.51.34301.0"
+          }
+        }
+      },
+      "Interop.Renga/1.0.0.0": {
+        "runtime": {
+          "Interop.Renga.dll": {
+            "assemblyVersion": "1.0.0.0",
+            "fileVersion": "1.0.0.0"
+          }
+        }
+      }
+    }
+  },
+  "libraries": {
+    "RengaKMPlugin/1.0.0": {
+      "type": "project",
+      "serviceable": false,
+      "sha512": ""
+    },
+    "Renga.NET8.PluginUtility/2.51.34301.0": {
+      "type": "reference",
+      "serviceable": false,
+      "sha512": ""
+    },
+    "Interop.Renga/1.0.0.0": {
+      "type": "reference",
+      "serviceable": false,
+      "sha512": ""
+    }
+  }
+}
