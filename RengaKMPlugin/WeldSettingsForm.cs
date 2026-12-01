@@ -13,16 +13,16 @@ namespace RengaKMPlugin
         private readonly Color RengaDarkGray = Color.FromArgb(74, 85, 104);
         private readonly Color BgGray = Color.FromArgb(245, 245, 245);
 
-        private NumericUpDown _numStep, _numTickLen, _numAngle, _numScale;
+        private NumericUpDown _numStep, _numTickLen, _numAngle, _numScale, _numEndOffset;
         private ComboBox _cmbSide;
-        private CheckBox _chkTicksAtEnds, _chkDrawBaseLine;
+        private CheckBox _chkTicksAtEnds, _chkDrawBaseLine, _chkAutoReplace;
 
         public WeldSettingsForm(WeldingConfig current)
         {
             Config = current ?? new WeldingConfig();
 
             this.Text = "Настройка сварного шва (ГОСТ 21.502-2007)";
-            this.Size = new Size(440, 410);
+            this.Size = new Size(520, 400); // Увеличили ширину и уменьшили высоту
             this.StartPosition = FormStartPosition.CenterParent;
             this.FormBorderStyle = FormBorderStyle.FixedDialog;
             this.MaximizeBox = false; this.MinimizeBox = false;
@@ -31,7 +31,7 @@ namespace RengaKMPlugin
 
             int y = 20;
             int labelX = 15;
-            int controlX = 220;
+            int controlX = 250; // Сдвинули контролы правее
 
             var lblScale = new Label { Text = "Масштаб (1:...):", Location = new Point(labelX, y), AutoSize = true, ForeColor = RengaDarkGray };
             _numScale = new NumericUpDown { Location = new Point(controlX, y - 3), Width = 100, Minimum = 1, Maximum = 1000, Value = Config.Scale };
@@ -55,16 +55,24 @@ namespace RengaKMPlugin
             _cmbSide.SelectedIndex = Config.Side == 1 ? 0 : 1;
             y += 35;
 
+            var lblEndOffset = new Label { Text = "Смещение крайних засечек (мм):", Location = new Point(labelX, y), AutoSize = true, ForeColor = RengaDarkGray };
+            _numEndOffset = new NumericUpDown { Location = new Point(controlX, y - 3), Width = 100, Minimum = 0, Maximum = 500, DecimalPlaces = 1, Increment = 1, Value = (decimal)Config.EndTickOffset };
+            y += 30;
+
             _chkTicksAtEnds = new CheckBox { Text = "Засечки на концах линии", Location = new Point(labelX, y), AutoSize = true, Checked = Config.TicksAtEnds, ForeColor = RengaDarkGray };
             y += 25;
 
             _chkDrawBaseLine = new CheckBox { Text = "Оставлять базовую линию", Location = new Point(labelX, y), AutoSize = true, Checked = Config.DrawBaseLine, ForeColor = RengaDarkGray };
+            y += 25;
+
+            _chkAutoReplace = new CheckBox { Text = "Авто-замена (треб. SDK 2.60+)", Location = new Point(labelX, y), AutoSize = true, Checked = Config.AutoReplaceOnDraw, ForeColor = RengaRed, Font = new Font("Segoe UI", 9, FontStyle.Bold) };
+            _chkAutoReplace.Enabled = false;
             y += 45;
 
             var btnOk = new Button
             {
                 Text = "Сохранить",
-                Location = new Point(220, y),
+                Location = new Point(250, y),
                 Width = 100,
                 Height = 32,
                 BackColor = RengaRed,
@@ -80,11 +88,12 @@ namespace RengaKMPlugin
                 Config.TickLength = (double)_numTickLen.Value;
                 Config.AngleDeg = (double)_numAngle.Value;
                 Config.Side = _cmbSide.SelectedIndex == 0 ? 1 : -1;
+                Config.EndTickOffset = (double)_numEndOffset.Value;
                 Config.TicksAtEnds = _chkTicksAtEnds.Checked;
                 Config.DrawBaseLine = _chkDrawBaseLine.Checked;
+                Config.AutoReplaceOnDraw = false;
 
-                ConfigManager.Save(Config); // АВТОСОХРАНЕНИЕ В JSON
-
+                ConfigManager.Save(Config);
                 this.DialogResult = DialogResult.OK;
                 this.Close();
             };
@@ -92,7 +101,7 @@ namespace RengaKMPlugin
             var btnCancel = new Button
             {
                 Text = "Отмена",
-                Location = new Point(330, y),
+                Location = new Point(360, y),
                 Width = 80,
                 Height = 32,
                 BackColor = Color.White,
@@ -105,8 +114,8 @@ namespace RengaKMPlugin
 
             this.Controls.AddRange(new Control[] {
                 lblScale, _numScale, lblStep, _numStep, lblTick, _numTickLen,
-                lblAngle, _numAngle, lblSide, _cmbSide, _chkTicksAtEnds,
-                _chkDrawBaseLine, btnOk, btnCancel
+                lblAngle, _numAngle, lblSide, _cmbSide, lblEndOffset, _numEndOffset,
+                _chkTicksAtEnds, _chkDrawBaseLine, _chkAutoReplace, btnOk, btnCancel
             });
         }
     }

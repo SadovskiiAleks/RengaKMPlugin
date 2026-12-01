@@ -4,8 +4,8 @@ namespace RengaKMPlugin
 {
     public enum WeldType
     {
-        Mounting,   // монтажный
-        Factory     // заводской
+        Mounting,
+        Factory
     }
 
     public class WeldingConfig
@@ -18,8 +18,11 @@ namespace RengaKMPlugin
         public int Scale { get; set; } = 100;
         public int Side { get; set; } = 1;
         public bool TicksAtEnds { get; set; } = true;
-
-        /// <summary>Оставлять ли базовую линию шва (если false - останутся только засечки)</summary>
         public bool DrawBaseLine { get; set; } = true;
+
+        // Базовое значение смещения теперь 10 мм
+        public double EndTickOffset { get; set; } = 10.0;
+
+        public bool AutoReplaceOnDraw { get; set; } = false;
     }
 }

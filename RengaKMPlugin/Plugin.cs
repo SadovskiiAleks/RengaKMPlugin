@@ -5,7 +5,6 @@ using System.Drawing;
 using System.IO;
 using System.Windows.Forms;
 
-// Устраняем неоднозначность имен
 using Color = System.Drawing.Color;
 using FontStyle = System.Drawing.FontStyle;
 
@@ -16,13 +15,11 @@ namespace RengaKMPlugin
         private IApplication m_app;
         private readonly List<Renga.ActionEventSource> m_eventSources = new List<Renga.ActionEventSource>();
         private WeldingConfig _config;
-        private string _pluginFolder;
 
         public bool Initialize(string pluginFolder)
         {
             try
             {
-                _pluginFolder = pluginFolder;
                 m_app = new Renga.Application();
                 var ui = m_app.UI;
 
@@ -32,8 +29,11 @@ namespace RengaKMPlugin
                 actionMain.DisplayName = "Сварной шов";
                 actionMain.ToolTip = "Выбрать тип шва или открыть настройки";
 
-                // Загружаем или создаем иконку для панели Renga
-                actionMain.Icon = CreateOrLoadRengaImage(ui, "icon.png", "W", Color.FromArgb(230, 74, 70));
+                string iconPath = GetTempIconPath("icon.png", "Ш", Color.FromArgb(230, 74, 70));
+                if (iconPath != null)
+                {
+                    try { Renga.IImage img = ui.CreateImage(); img.LoadFromFile(iconPath); actionMain.Icon = img; } catch { }
+                }
 
                 var eventsMain = new Renga.ActionEventSource(actionMain);
                 eventsMain.Triggered += (s, e) => ShowContextMenu();
@@ -58,15 +58,15 @@ namespace RengaKMPlugin
             menu.ImageScalingSize = new Size(24, 24);
 
             var itemMounting = new ToolStripMenuItem("Монтажный шов");
-            itemMounting.Image = GetMenuImage("icon_mounting.png", "M", Color.FromArgb(230, 74, 70));
+            itemMounting.Image = GetMenuImage("icon_mounting.png", "М", Color.FromArgb(230, 74, 70));
             itemMounting.Click += (s, e) => ApplyWeld(WeldType.Mounting);
 
             var itemFactory = new ToolStripMenuItem("Заводской шов");
-            itemFactory.Image = GetMenuImage("icon_factory.png", "F", Color.FromArgb(74, 85, 104));
+            itemFactory.Image = GetMenuImage("icon_factory.png", "З", Color.FromArgb(74, 85, 104));
             itemFactory.Click += (s, e) => ApplyWeld(WeldType.Factory);
 
             var itemSettings = new ToolStripMenuItem("Настройки...");
-            itemSettings.Image = GetMenuImage("icon_settings.png", "S", Color.Gray);
+            itemSettings.Image = GetMenuImage("icon_settings.png", "Н", Color.Gray);
             itemSettings.Click += (s, e) => OpenSettings();
 
             menu.Items.Add(itemMounting);
@@ -77,45 +77,11 @@ namespace RengaKMPlugin
             menu.Show(Cursor.Position);
         }
 
-        private Renga.IImage CreateOrLoadRengaImage(IUI ui, string fileName, string letter, Color bgColor)
+        private string GetTempIconPath(string fileName, string letter, Color bgColor)
         {
-            string path = Path.Combine(_pluginFolder, fileName);
-            EnsureIconExists(path, letter, bgColor); // Создаем файл, если его нет
-
-            if (File.Exists(path))
-            {
-                try
-                {
-                    Renga.IImage img = ui.CreateImage();
-                    img.LoadFromFile(path);
-                    return img;
-                }
-                catch { }
-            }
-            return null;
-        }
-
-        private Image GetMenuImage(string fileName, string letter, Color bgColor)
-        {
-            string path = Path.Combine(_pluginFolder, fileName);
-            EnsureIconExists(path, letter, bgColor); // Создаем файл, если его нет
-
-            if (File.Exists(path))
-            {
-                try
-                {
-                    byte[] bytes = File.ReadAllBytes(path);
-                    using (var ms = new MemoryStream(bytes))
-                        return Image.FromStream(ms);
-                }
-                catch { }
-            }
-            return null;
-        }
-
-        private void EnsureIconExists(string path, string letter, Color bgColor)
-        {
-            if (File.Exists(path)) return;
+            // v2 добавлено, чтобы заставить плагин пересоздать иконки с русскими буквами
+            string path = Path.Combine(Path.GetTempPath(), "RengaKM_v2_" + fileName);
+            if (File.Exists(path)) return path;
             try
             {
                 using (var bmp = new Bitmap(32, 32))
@@ -126,7 +92,8 @@ namespace RengaKMPlugin
                         g.Clear(Color.Transparent);
                         using (var brush = new SolidBrush(bgColor))
                             g.FillEllipse(brush, 2, 2, 28, 28);
-                        using (var font = new Font("Segoe UI", 14, FontStyle.Bold))
+                        // Уменьшили шрифт до 12, чтобы русские буквы помещались в круг
+                        using (var font = new Font("Segoe UI", 12, FontStyle.Bold))
                         using (var brush = new SolidBrush(Color.White))
                         {
                             var sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center };
@@ -135,8 +102,25 @@ namespace RengaKMPlugin
                     }
                     bmp.Save(path, System.Drawing.Imaging.ImageFormat.Png);
                 }
+                return path;
             }
-            catch { }
+            catch { return null; }
+        }
+
+        private Image GetMenuImage(string fileName, string letter, Color bgColor)
+        {
+            string path = GetTempIconPath(fileName, letter, bgColor);
+            if (path != null && File.Exists(path))
+            {
+                try
+                {
+                    byte[] bytes = File.ReadAllBytes(path);
+                    using (var ms = new MemoryStream(bytes))
+                        return Image.FromStream(ms);
+                }
+                catch { }
+            }
+            return null;
         }
 
         private void ApplyWeld(WeldType type)

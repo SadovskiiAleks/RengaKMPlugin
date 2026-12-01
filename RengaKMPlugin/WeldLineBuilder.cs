@@ -16,6 +16,7 @@ namespace RengaKMPlugin
             double scaleFactor = 1.0 / cfg.Scale;
             double stepModel = cfg.Step * scaleFactor;
             double tickLengthModel = cfg.TickLength * scaleFactor;
+            double offsetModel = cfg.EndTickOffset * scaleFactor;
 
             double dx = p2.X - p1.X;
             double dy = p2.Y - p1.Y;
@@ -23,56 +24,69 @@ namespace RengaKMPlugin
             if (len < 1e-9) return result;
 
             double ux = dx / len, uy = dy / len;
-            double nx = -uy, ny = ux; // Нормаль
+            double nx = -uy, ny = ux;
 
-            // 1. Формируем сетку позиций
-            var rawPositions = new List<double>();
-            if (cfg.TicksAtEnds)
-            {
-                rawPositions.Add(0);
-                rawPositions.Add(len);
-            }
+            // Вычисляем половину ширины креста (только для заводского шва)
+            double crossHalfWidth = (cfg.Type == WeldType.Factory)
+                ? (tickLengthModel * Math.Sin(Math.PI / 4) / 2)
+                : 0;
+
+            var positions = new List<double>();
+            double startPos = cfg.TicksAtEnds ? offsetModel : stepModel;
+            double endPos = len - offsetModel;
+
+            // Первая засечка
+            if (cfg.TicksAtEnds && startPos >= crossHalfWidth && startPos <= len - crossHalfWidth)
+                positions.Add(startPos);
+
+            // Последняя засечка
+            if (cfg.TicksAtEnds && endPos >= crossHalfWidth && endPos <= len - crossHalfWidth && Math.Abs(endPos - startPos) > 1e-6)
+                positions.Add(endPos);
+
+            // Промежуточные засечки
             for (double s = stepModel; s < len - 1e-6; s += stepModel)
             {
-                rawPositions.Add(s);
+                if (s < crossHalfWidth || s > len - crossHalfWidth) continue;
+                if (cfg.TicksAtEnds && (Math.Abs(s - startPos) < 1e-6 || Math.Abs(s - endPos) < 1e-6)) continue;
+                positions.Add(s);
             }
 
-            // 2. Фильтруем позиции, чтобы избежать наложений на концах линии
-            var positions = new List<double>();
-            foreach (var p in rawPositions)
+            // Сортируем и фильтруем наложения (если расстояние меньше ширины креста - удаляем)
+            positions.Sort();
+            var finalPositions = new List<double>();
+            double minDistance = (cfg.Type == WeldType.Factory)
+                ? (tickLengthModel * Math.Sin(Math.PI / 4))
+                : (tickLengthModel * 0.1);
+
+            foreach (var p in positions)
             {
-                if (p > 1e-6 && p < tickLengthModel) continue;
-                if (p < len - 1e-6 && (len - p) < tickLengthModel) continue;
-                positions.Add(p);
+                if (finalPositions.Count == 0 || (p - finalPositions[finalPositions.Count - 1]) >= minDistance)
+                    finalPositions.Add(p);
             }
 
             double angleRad = cfg.AngleDeg * Math.PI / 180.0;
 
-            foreach (double s in positions)
+            foreach (double s in finalPositions)
             {
                 Pt2 basePt = new Pt2(p1.X + ux * s, p1.Y + uy * s);
 
                 if (cfg.Type == WeldType.Mounting)
                 {
-                    // Монтажный шов (одна засечка, точно от линии)
                     double tx = nx * Math.Sin(angleRad) + ux * Math.Cos(angleRad);
                     double ty = ny * Math.Sin(angleRad) + uy * Math.Cos(angleRad);
                     result.Add(MakeTick(basePt, tx * cfg.Side, ty * cfg.Side, tickLengthModel));
                 }
                 else
                 {
-                    // Заводской шов (крест "Х", нижние вершины которого лежат ровно на линии)
                     double sin45 = Math.Sin(Math.PI / 4);
                     double cos45 = Math.Cos(Math.PI / 4);
 
                     double n_x = nx * cfg.Side;
                     double n_y = ny * cfg.Side;
 
-                    // Нижние точки креста (лежат ровно на линии)
                     Pt2 bl = new Pt2(basePt.X - ux * (tickLengthModel / 2) * sin45, basePt.Y - uy * (tickLengthModel / 2) * sin45);
                     Pt2 br = new Pt2(basePt.X + ux * (tickLengthModel / 2) * sin45, basePt.Y + uy * (tickLengthModel / 2) * sin45);
 
-                    // Верхние точки креста
                     Pt2 tr = new Pt2(basePt.X + n_x * tickLengthModel * cos45 + ux * (tickLengthModel / 2) * sin45,
                                      basePt.Y + n_y * tickLengthModel * cos45 + uy * (tickLengthModel / 2) * sin45);
                     Pt2 tl = new Pt2(basePt.X + n_x * tickLengthModel * cos45 - ux * (tickLengthModel / 2) * sin45,
